@@ -1,0 +1,25 @@
+# 1. Block all CSV, Excel, Parquet, and HTML files globally by default
+*.csv
+*.xlsx
+*.parquet
+*.html
+
+# 2. Explicitly whitelist ONLY the anonymized sample CSV and demo HTML report
+!data/sample/Daily_BR_Review_Highly_Anonymized.csv
+!output/demo_report.html
+
+# 3. Ignore real data and production output directories completely
+data/raw/*
+output/production/*
+!data/raw/.gitkeep
+!output/production/.gitkeep
+
+# 4. Ignore environment secrets and local configs
+.env
+*.local.yaml
+
+# 5. Python cache & virtual environments
+__pycache__/
+*.py[cod]
+.venv/
+venv/
