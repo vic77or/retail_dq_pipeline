@@ -2,51 +2,189 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>PepsiCo Daily Retail Data Quality & Executive Report</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Circana | PepsiCo Daily Retail Data Quality & Executive Report</title>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
     <style>
         :root {
-            --pepsi-navy: #002554;
-            --pepsi-blue: #004B93;
-            --bg-body: #f1f5f9;
+            /* Circana Enterprise Purple Palette */
+            --brand-dark: #3B1259;       /* Circana Deep Plum */
+            --brand-primary: #5B2482;    /* Circana Royal Purple */
+            --brand-accent: #C02272;     /* Circana Magenta Accent */
+            --brand-tint: #f5f0ff;       /* Soft Lavender Tint for Notes/Badges */
+            --brand-border: #d8b4fe;     /* Subtle Purple Border */
+
+            /* Neutral UI Surfaces */
+            --bg-body: #f4f3f8;
             --bg-card: #ffffff;
-            --text-main: #0f172a;
+            --text-main: #1e1b4b;
             --text-muted: #64748b;
             --border: #e2e8f0;
         }
         * { box-sizing: border-box; margin: 0; padding: 0; }
-        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg-body); color: var(--text-main); padding: 24px; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background-color: var(--bg-body);
+            color: var(--text-main);
+            padding: 24px;
+            line-height: 1.45;
+        }
         .container { max-width: 1460px; margin: 0 auto; }
-        .header { background: linear-gradient(135deg, var(--pepsi-navy), var(--pepsi-blue)); color: #fff; padding: 20px 28px; border-radius: 10px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; }
-        .header h1 { font-size: 1.45rem; font-weight: 700; }
-        .header .sub { font-size: 0.85rem; opacity: 0.85; margin-top: 4px; }
-        .banner { padding: 16px 22px; border-radius: 8px; margin-bottom: 20px; border-left: 6px solid; }
-        .banner.critical { background: #fee2e2; border-left-color: #dc2626; color: #991b1b; }
-        .banner.healthy { background: #dcfce7; border-left-color: #16a34a; color: #166534; }
-        .banner h2 { font-size: 1.05rem; margin-bottom: 8px; }
+
+        /* Top Executive Header with Solid Fallback + Gradient */
+        .header {
+            background-color: #3B1259;
+            background-image: linear-gradient(135deg, var(--brand-dark) 0%, var(--brand-primary) 60%, var(--brand-accent) 100%);
+            color: #ffffff;
+            padding: 22px 28px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 4px 14px rgba(59, 18, 89, 0.22);
+        }
+        .header h1 {
+            font-size: 1.45rem;
+            font-weight: 700;
+            color: #ffffff;
+            letter-spacing: -0.01em;
+        }
+        .header .sub {
+            font-size: 0.85rem;
+            color: #f3e8ff;
+            margin-top: 4px;
+        }
+        .header-meta {
+            text-align: right;
+            font-size: 0.85rem;
+            color: #ffffff;
+            background: rgba(255, 255, 255, 0.12);
+            padding: 8px 14px;
+            border-radius: 6px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        /* 1. Conditional Data Health Warning Banner */
+        .banner {
+            padding: 16px 22px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            border-left: 6px solid;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+        }
+        .banner.critical {
+            background-color: #fef2f2;
+            border-left-color: #dc2626;
+            color: #991b1b;
+        }
+        .banner.healthy {
+            background-color: #f0fdf4;
+            border-left-color: #16a34a;
+            color: #166534;
+        }
+        .banner h2 { font-size: 1.05rem; margin-bottom: 8px; font-weight: 700; }
         .banner ul { margin-left: 20px; font-size: 0.88rem; }
-        .notes-box { background: #eff6ff; border-left: 5px solid #0284c7; color: #1e3a8a; padding: 12px 18px; border-radius: 8px; margin-bottom: 20px; font-size: 0.85rem; }
-        .card { background: var(--bg-card); border-radius: 10px; padding: 20px; margin-bottom: 22px; border: 1px solid var(--border); box-shadow: 0 1px 3px rgba(0,0,0,0.04); }
-        .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1px solid var(--border); flex-wrap: wrap; gap: 10px; }
-        .card-title { font-size: 1.1rem; font-weight: 700; color: var(--pepsi-navy); }
-        .legend { display: flex; gap: 12px; font-size: 0.76rem; flex-wrap: wrap; }
+        .banner li { margin-bottom: 3px; }
+
+        /* Automated Fallback Notes Box (Circana Lavender Theme) */
+        .notes-box {
+            background-color: var(--brand-tint);
+            border-left: 5px solid var(--brand-primary);
+            color: var(--brand-dark);
+            padding: 14px 18px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            font-size: 0.85rem;
+        }
+
+        /* Cards & Section Headers */
+        .card {
+            background: var(--bg-card);
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 22px;
+            border: 1px solid var(--border);
+            box-shadow: 0 2px 6px rgba(59, 18, 89, 0.04);
+        }
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 14px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #f1f5f9;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        .card-title {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: var(--brand-dark);
+        }
+
+        /* Heatmap Legend & Table */
+        .legend { display: flex; gap: 12px; font-size: 0.76rem; flex-wrap: wrap; color: var(--text-main); }
         .legend span { display: inline-flex; align-items: center; gap: 5px; }
         .dot { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+
         .heatmap-wrap { overflow-x: auto; }
         table.hm { width: 100%; border-collapse: separate; border-spacing: 3px; font-size: 0.76rem; }
-        table.hm th { background: #f8fafc; color: var(--text-muted); padding: 8px 4px; text-align: center; border-radius: 4px; }
-        table.hm td.ret-col { background: #f8fafc; padding: 8px 10px; font-weight: 600; white-space: nowrap; border-radius: 4px; }
-        td.cell { text-align: center; padding: 8px 4px; border-radius: 4px; font-weight: 600; cursor: pointer; }
+        table.hm th {
+            background: #f8f7fc;
+            color: var(--brand-dark);
+            padding: 8px 4px;
+            text-align: center;
+            border-radius: 4px;
+            font-weight: 700;
+            border-bottom: 2px solid var(--brand-border);
+        }
+        table.hm td.ret-col {
+            background: #f8f7fc;
+            padding: 8px 10px;
+            font-weight: 700;
+            color: var(--brand-dark);
+            white-space: nowrap;
+            border-radius: 4px;
+            border-left: 3px solid var(--brand-primary);
+        }
+        .lag-pill {
+            font-size: 0.7rem;
+            background: var(--brand-tint);
+            color: var(--brand-primary);
+            padding: 1px 6px;
+            border-radius: 4px;
+            border: 1px solid var(--brand-border);
+            margin-left: 4px;
+        }
+
+        /* Heatmap Status Cells */
+        td.cell { text-align: center; padding: 8px 4px; border-radius: 4px; font-weight: 600; cursor: pointer; transition: transform 0.1s ease; }
+        td.cell:hover { transform: scale(1.04); z-index: 2; box-shadow: 0 2px 6px rgba(0,0,0,0.12); }
         td.COMPLETE { background: #dcfce7; color: #166534; }
         td.STORE_DROP { background: #fef9c3; color: #854d0e; border: 1px solid #facc15; }
-        td.SUNDAY_CLOSED { background: #e0f2fe; color: #0369a1; }
+        td.SUNDAY_CLOSED { background: #ede9fe; color: #5b21b6; border: 1px solid #c4b5fd; }
         td.NEGATIVE_ANOMALY { background: #881337; color: #ffffff; }
-        td.PARTIAL_METRIC { background: #f3e8ff; color: #6b21a8; }
+        td.PARTIAL_METRIC { background: #fae8ff; color: #86198f; border: 1px solid #f0abfc; }
         td.MISSING, td.SYSTEM_OUTAGE { background: #fee2e2; color: #991b1b; border: 1px solid #f87171; }
-        td.LAG_EXPECTED { background: #e2e8f0; color: #475569; font-weight: 400; }
+        td.LAG_EXPECTED { background: #e2e8f0; color: #475569; font-weight: 500; }
+
+        /* Controls & Dropdowns */
         .controls { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
-        select { padding: 6px 10px; border-radius: 6px; border: 1px solid #cbd5e1; font-size: 0.85rem; font-weight: 600; color: var(--pepsi-navy); }
-        .chart-box { height: 340px; width: 100%; position: relative; }
+        .controls label { font-size: 0.8rem; font-weight: 700; color: var(--brand-dark); }
+        select {
+            padding: 6px 12px;
+            border-radius: 6px;
+            border: 1px solid var(--brand-border);
+            background-color: var(--brand-tint);
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: var(--brand-dark);
+            cursor: pointer;
+            outline: none;
+        }
+        select:focus { border-color: var(--brand-primary); box-shadow: 0 0 0 2px rgba(91, 36, 130, 0.2); }
+        .chart-box { height: 350px; width: 100%; position: relative; }
     </style>
 </head>
 <body>
@@ -56,7 +194,7 @@
             <h1>Circana | PepsiCo Daily Retail Data Quality & Executive Report</h1>
             <div class="sub">14-Day Rolling Window (20261007 – 20261020) | All 8 CSV Metrics Retained</div>
         </div>
-        <div style="text-align:right; font-size:0.85rem;">
+        <div class="header-meta">
             <div><strong>Mode:</strong> DEMO (Anonymized Portfolio Dataset)</div>
             <div><strong>Latest Window Date:</strong> 20261020</div>
         </div>
@@ -100,7 +238,7 @@
             <div class="legend">
                 <span><i class="dot" style="background:#dcfce7"></i>Complete (&ge;90% DOW)</span>
                 <span><i class="dot" style="background:#fef9c3;border:1px solid #facc15"></i>Store Drop (&gt;10%)</span>
-                <span><i class="dot" style="background:#e0f2fe"></i>Sunday Closed (SOH Only)</span>
+                <span><i class="dot" style="background:#ede9fe;border:1px solid #c4b5fd"></i>Sunday Closed (SOH Only)</span>
                 <span><i class="dot" style="background:#881337"></i>Negative / Broken Load</span>
                 <span><i class="dot" style="background:#fee2e2;border:1px solid #f87171"></i>Missing</span>
                 <span><i class="dot" style="background:#e2e8f0"></i>Expected T-1/T-0 Lag</span>
@@ -146,8 +284,8 @@
                     
                     <tr>
                         <td class="ret-col">
-                            Group_1 <span style="font-size:0.7rem; color:#0369a1;">(T-2)</span>
-                            <div style="font-size:0.68rem; color:var(--text-muted); font-weight:400;">
+                            Group_1 <span class="lag-pill">T-2</span>
+                            <div style="font-size:0.68rem; color:var(--text-muted); font-weight:400; margin-top:2px;">
                                 Healthy POS: <strong>20261017</strong> | Metrics: 6/8
                             </div>
                         </td>
@@ -226,8 +364,8 @@
                     
                     <tr>
                         <td class="ret-col">
-                            Group_10 <span style="font-size:0.7rem; color:#0369a1;">(T-2)</span>
-                            <div style="font-size:0.68rem; color:var(--text-muted); font-weight:400;">
+                            Group_10 <span class="lag-pill">T-2</span>
+                            <div style="font-size:0.68rem; color:var(--text-muted); font-weight:400; margin-top:2px;">
                                 Healthy POS: <strong>20261018</strong> | Metrics: 5/8
                             </div>
                         </td>
@@ -306,8 +444,8 @@
                     
                     <tr>
                         <td class="ret-col">
-                            Group_2 <span style="font-size:0.7rem; color:#0369a1;">(T-2)</span>
-                            <div style="font-size:0.68rem; color:var(--text-muted); font-weight:400;">
+                            Group_2 <span class="lag-pill">T-2</span>
+                            <div style="font-size:0.68rem; color:var(--text-muted); font-weight:400; margin-top:2px;">
                                 Healthy POS: <strong>20261018</strong> | Metrics: 6/8
                             </div>
                         </td>
@@ -386,8 +524,8 @@
                     
                     <tr>
                         <td class="ret-col">
-                            Group_3 <span style="font-size:0.7rem; color:#0369a1;">(T-2)</span>
-                            <div style="font-size:0.68rem; color:var(--text-muted); font-weight:400;">
+                            Group_3 <span class="lag-pill">T-2</span>
+                            <div style="font-size:0.68rem; color:var(--text-muted); font-weight:400; margin-top:2px;">
                                 Healthy POS: <strong>20261018</strong> | Metrics: 6/8
                             </div>
                         </td>
@@ -466,8 +604,8 @@
                     
                     <tr>
                         <td class="ret-col">
-                            Group_4 <span style="font-size:0.7rem; color:#0369a1;">(T-6)</span>
-                            <div style="font-size:0.68rem; color:var(--text-muted); font-weight:400;">
+                            Group_4 <span class="lag-pill">T-6</span>
+                            <div style="font-size:0.68rem; color:var(--text-muted); font-weight:400; margin-top:2px;">
                                 Healthy POS: <strong>20261013</strong> | Metrics: 6/8
                             </div>
                         </td>
@@ -546,8 +684,8 @@
                     
                     <tr>
                         <td class="ret-col">
-                            Group_5 <span style="font-size:0.7rem; color:#0369a1;">(T-2)</span>
-                            <div style="font-size:0.68rem; color:var(--text-muted); font-weight:400;">
+                            Group_5 <span class="lag-pill">T-2</span>
+                            <div style="font-size:0.68rem; color:var(--text-muted); font-weight:400; margin-top:2px;">
                                 Healthy POS: <strong>20261017</strong> | Metrics: 6/8
                             </div>
                         </td>
@@ -626,8 +764,8 @@
                     
                     <tr>
                         <td class="ret-col">
-                            Group_6 <span style="font-size:0.7rem; color:#0369a1;">(T-2)</span>
-                            <div style="font-size:0.68rem; color:var(--text-muted); font-weight:400;">
+                            Group_6 <span class="lag-pill">T-2</span>
+                            <div style="font-size:0.68rem; color:var(--text-muted); font-weight:400; margin-top:2px;">
                                 Healthy POS: <strong>20261018</strong> | Metrics: 6/8
                             </div>
                         </td>
@@ -706,8 +844,8 @@
                     
                     <tr>
                         <td class="ret-col">
-                            Group_7 <span style="font-size:0.7rem; color:#0369a1;">(T-2)</span>
-                            <div style="font-size:0.68rem; color:var(--text-muted); font-weight:400;">
+                            Group_7 <span class="lag-pill">T-2</span>
+                            <div style="font-size:0.68rem; color:var(--text-muted); font-weight:400; margin-top:2px;">
                                 Healthy POS: <strong>20261018</strong> | Metrics: 6/8
                             </div>
                         </td>
@@ -786,8 +924,8 @@
                     
                     <tr>
                         <td class="ret-col">
-                            Group_8 <span style="font-size:0.7rem; color:#0369a1;">(T-2)</span>
-                            <div style="font-size:0.68rem; color:var(--text-muted); font-weight:400;">
+                            Group_8 <span class="lag-pill">T-2</span>
+                            <div style="font-size:0.68rem; color:var(--text-muted); font-weight:400; margin-top:2px;">
                                 Healthy POS: <strong>20261018</strong> | Metrics: 6/8
                             </div>
                         </td>
@@ -866,8 +1004,8 @@
                     
                     <tr>
                         <td class="ret-col">
-                            Group_9 <span style="font-size:0.7rem; color:#0369a1;">(T-2)</span>
-                            <div style="font-size:0.68rem; color:var(--text-muted); font-weight:400;">
+                            Group_9 <span class="lag-pill">T-2</span>
+                            <div style="font-size:0.68rem; color:var(--text-muted); font-weight:400; margin-top:2px;">
                                 Healthy POS: <strong>20261018</strong> | Metrics: 6/8
                             </div>
                         </td>
@@ -953,7 +1091,7 @@
         <div class="card-header">
             <div class="card-title">14-Day Interactive Sales vs. Store On Hand Trend (All Metrics Retained)</div>
             <div class="controls">
-                <label style="font-size:0.8rem; font-weight:600;">Retailer:</label>
+                <label for="retailerSelect">Retailer:</label>
                 <select id="retailerSelect" onchange="updateChart()">
                     <option value="ALL_HEALTHY">All Healthy Retailers (Aggregated)</option>
                     
@@ -978,7 +1116,7 @@
                     <option value="Group_9">Group_9 (Healthy POS: 20261018)</option>
                     
                 </select>
-                <label style="font-size:0.8rem; font-weight:600;">Metric Basis:</label>
+                <label for="metricSelect">Metric Basis:</label>
                 <select id="metricSelect" onchange="updateChart()">
                     <option value="Units">Volume: Sales Units vs. SOH Units</option>
                     <option value="Amount">Value: Sales Amount ($) vs. SOH Amount ($)</option>
@@ -1012,9 +1150,25 @@
             responsive: true,
             maintainAspectRatio: false,
             interaction: { mode: 'index', intersect: false },
+            plugins: {
+                legend: { labels: { color: '#1e1b4b', font: { weight: 'bold' } } }
+            },
             scales: {
-                yLeft: { type: 'linear', position: 'left', title: { display: true, text: 'Sales / Stores' } },
-                yRight: { type: 'linear', position: 'right', title: { display: true, text: 'SOH / Items' }, grid: { drawOnChartArea: false } }
+                x: { ticks: { color: '#475569' }, grid: { color: '#f1f5f9' } },
+                yLeft: {
+                    type: 'linear',
+                    position: 'left',
+                    title: { display: true, text: 'Sales / Stores', color: '#5B2482', font: { weight: 'bold' } },
+                    ticks: { color: '#5B2482' },
+                    grid: { color: '#f1f5f9' }
+                },
+                yRight: {
+                    type: 'linear',
+                    position: 'right',
+                    title: { display: true, text: 'SOH / Items', color: '#C02272', font: { weight: 'bold' } },
+                    ticks: { color: '#C02272' },
+                    grid: { drawOnChartArea: false }
+                }
             }
         }
     });
@@ -1029,8 +1183,8 @@
             {
                 label: pair.bar,
                 data: dataObj[pair.bar],
-                backgroundColor: 'rgba(0, 75, 147, 0.80)',
-                borderColor: '#004B93',
+                backgroundColor: 'rgba(91, 36, 130, 0.82)', /* Circana Royal Purple */
+                borderColor: '#3B1259',
                 borderWidth: 1,
                 borderRadius: 4,
                 yAxisID: 'yLeft',
@@ -1040,8 +1194,9 @@
                 label: pair.line,
                 data: dataObj[pair.line],
                 type: 'line',
-                borderColor: '#0ea5e9',
-                backgroundColor: 'rgba(14, 165, 233, 0.15)',
+                borderColor: '#C02272',                     /* Circana Magenta Accent */
+                backgroundColor: 'rgba(192, 34, 114, 0.15)',
+                pointBackgroundColor: '#C02272',
                 borderWidth: 3,
                 pointRadius: 4,
                 tension: 0.25,

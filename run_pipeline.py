@@ -31,7 +31,7 @@ def main():
 
     # Resolve input CSV and output HTML paths based on mode
     if args.mode == "demo":
-        csv_path = args.input_csv or os.path.join("data", "sample", "Daily_BR_Review_Highly_Anonymized.csv")
+        csv_path = args.input_csv or os.path.join("data", "sample", "Daily_Review_Highly_Anonymized.csv")
         output_html = os.path.join("output", "demo_report.html")
         run_mode_label = "DEMO (Anonymized Portfolio Dataset)"
     else:
