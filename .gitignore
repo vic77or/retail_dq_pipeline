@@ -15,6 +15,11 @@ output/production/*
 !output/production/.gitkeep
 
 # 4. Ignore environment secrets and local configs
+# Daily ingestion config & logs (may contain internal UNC paths and real filenames)
+config/config.json
+logs/*
+*.log
+!logs/.gitkeep
 .env
 *.local.yaml
 
