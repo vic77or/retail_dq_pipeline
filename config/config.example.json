@@ -1,0 +1,9 @@
+{
+  "source_folder": "//SHARED_SERVER/path/to/daily_extracts",
+  "destination_folder": "data/raw",
+  "file_prefixes": [
+    "Daily_BR_Review_"
+  ],
+  "overwrite_existing": false,
+  "minimum_file_age_seconds": 60
+}
