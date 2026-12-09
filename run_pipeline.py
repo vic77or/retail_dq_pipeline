@@ -1,16 +1,26 @@
-import os
-import glob
+import sys
 import argparse
+from pathlib import Path
 from jinja2 import Environment, FileSystemLoader
-from src.dq_csv_pipeline import load_csv_data, run_high_level_dq_analysis
+
+# 1. Anchor all paths to the directory containing run_pipeline.py
+BASE_DIR = Path(__file__).resolve().parent
+if str(BASE_DIR) not in sys.path:
+    sys.path.insert(0, str(BASE_DIR))
+
+# 2. Import core pipeline logic (supports src/ package or root folder fallback)
+try:
+    from src.dq_csv_pipeline import load_csv_data, run_high_level_dq_analysis
+except ModuleNotFoundError:
+    from dq_csv_pipeline import load_csv_data, run_high_level_dq_analysis
 
 
-def get_latest_csv_in_folder(folder_path: str) -> str:
+def get_latest_csv_in_folder(folder_path: Path) -> Path:
     """Finds the most recently modified CSV file in the specified folder."""
-    csv_files = glob.glob(os.path.join(folder_path, "*.csv"))
+    csv_files = list(folder_path.glob("*.csv"))
     if not csv_files:
         raise FileNotFoundError(f"No .csv files found in folder: {folder_path}")
-    return max(csv_files, key=os.path.getmtime)
+    return max(csv_files, key=lambda p: p.stat().st_mtime)
 
 
 def main():
@@ -22,6 +32,12 @@ def main():
         help="'demo' runs on tracked anonymized CSV; 'prod' runs on untracked real CSV in data/raw/"
     )
     parser.add_argument(
+        "--lang",
+        choices=["en", "es"],
+        default="en",
+        help="Report language: 'en' (English) or 'es' (Spanish for LatAm executives)"
+    )
+    parser.add_argument(
         "--input-csv",
         type=str,
         default=None,
@@ -29,40 +45,75 @@ def main():
     )
     args = parser.parse_args()
 
-    # Resolve input CSV and output HTML paths based on mode
-    if args.mode == "demo":
-        csv_path = args.input_csv or os.path.join("data", "sample", "Daily_Review_Highly_Anonymized.csv")
-        output_html = os.path.join("output", "demo_report.html")
-        run_mode_label = "DEMO (Anonymized Portfolio Dataset)"
-    else:
-        csv_path = args.input_csv or get_latest_csv_in_folder(os.path.join("data", "raw"))
-        df_preview = load_csv_data(csv_path)
-        latest_date = df_preview["Date"].max()
-        output_html = os.path.join("output", "production", f"pepsico_dq_report_{latest_date}.html")
-        run_mode_label = "PRODUCTION (Live Retailer Extracts)"
+    is_spanish = args.lang == "es"
+    template_name = "report_template_es.html" if is_spanish else "report_template.html"
+    lang_suffix = "_es" if is_spanish else ""
 
-    print(f"[INFO] Mode: {args.mode.upper()} | Loading CSV: {csv_path}")
-    df = load_csv_data(csv_path)
-    results = run_high_level_dq_analysis(df, window_days=14)
+    try:
+        # Resolve input CSV path and display label based on mode
+        if args.mode == "demo":
+            csv_path = (
+                Path(args.input_csv)
+                if args.input_csv
+                else (BASE_DIR / "data" / "sample" / "Daily_BR_Review_Highly_Anonymized.csv")
+            )
+            run_mode_label = (
+                "DEMO (Datos Anonimizados de Portafolio)"
+                if is_spanish
+                else "DEMO (Anonymized Portfolio Dataset)"
+            )
+        else:
+            csv_path = (
+                Path(args.input_csv)
+                if args.input_csv
+                else get_latest_csv_in_folder(BASE_DIR / "data" / "raw")
+            )
+            run_mode_label = (
+                "PRODUCCIÓN (Cargas Reales Diarias)"
+                if is_spanish
+                else "PRODUCTION (Live Retailer Extracts)"
+            )
 
-    # Render HTML Report
-    env = Environment(loader=FileSystemLoader("templates"), autoescape=True)
-    template = env.get_template("report_template.html")
-    rendered_html = template.render(
-        run_mode=run_mode_label,
-        window_dates=results["window_dates"],
-        window_labels=results["window_labels"],
-        banner=results["banner"],
-        heatmap_rows=results["heatmap_rows"],
-        chart_series=results["chart_series"]
-    )
+        print(f"[INFO] Mode: {args.mode.upper()} | Lang: {args.lang.upper()} | Loading CSV: {csv_path}")
+        df = load_csv_data(str(csv_path))
 
-    os.makedirs(os.path.dirname(output_html), exist_ok=True)
-    with open(output_html, "w", encoding="utf-8") as f:
-        f.write(rendered_html)
+        # Resolve output HTML path
+        if args.mode == "demo":
+            output_html = BASE_DIR / "output" / f"demo_report{lang_suffix}.html"
+        else:
+            latest_date = df["Date"].max()
+            output_html = (
+                BASE_DIR / "output" / "production" / f"pepsico_dq_report_{latest_date}{lang_suffix}.html"
+            )
 
-    print(f"[SUCCESS] Report generated: {os.path.abspath(output_html)}")
-    print(f"[SUMMARY] Active Alerts: {results['banner']['alert_count']} | Fallback Notes: {len(results['banner']['fallback_notes'])}")
+        # Pass `lang=args.lang` so alerts, fallback notes, weekdays, and cells are localized
+        results = run_high_level_dq_analysis(df, window_days=14, lang=args.lang)
+
+        # Render Jinja2 HTML template
+        template_dir = BASE_DIR / "templates"
+        env = Environment(loader=FileSystemLoader(str(template_dir)), autoescape=True)
+        template = env.get_template(template_name)
+
+        rendered_html = template.render(
+            run_mode=run_mode_label,
+            window_dates=results["window_dates"],
+            window_labels=results["window_labels"],
+            banner=results["banner"],
+            heatmap_rows=results["heatmap_rows"],
+            chart_series=results["chart_series"]
+        )
+
+        output_html.parent.mkdir(parents=True, exist_ok=True)
+        output_html.write_text(rendered_html, encoding="utf-8")
+
+        print(f"[SUCCESS] Report generated: {output_html}")
+        print(
+            f"[SUMMARY] Active Alerts: {results['banner']['alert_count']} | "
+            f"Fallback Notes: {len(results['banner']['fallback_notes'])}"
+        )
+    except Exception as exc:
+        print(f"[ERROR] Pipeline failed: {exc}", file=sys.stderr)
+        sys.exit(1)
 
 
 if __name__ == "__main__":
